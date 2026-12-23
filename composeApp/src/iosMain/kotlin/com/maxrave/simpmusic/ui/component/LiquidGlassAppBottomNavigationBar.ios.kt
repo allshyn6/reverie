@@ -2,6 +2,7 @@ package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,6 +56,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestinat
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import kotlin.reflect.KClass
 
@@ -86,6 +88,8 @@ actual fun LiquidGlassAppBottomNavigationBar(
 ) {
     val layer = rememberGraphicsLayer()
     val searchFabInteraction = rememberGlassInteraction()
+    val chrome = LocalReverieChrome.current
+    val isDark = LocalIsDarkTheme.current
     // Only the glass reads what is behind it.
     val luminance = rememberGlassLuminance(layer, enabled = liquidGlass)
 
@@ -208,11 +212,15 @@ actual fun LiquidGlassAppBottomNavigationBar(
             modifier = Modifier.fillMaxSize().clickable(enabled = !isExpanded) { isExpanded = true },
             contentAlignment = Alignment.Center,
         ) {
-            if (liquidGlass) {
+            if (liquidGlass && chrome != null) {
+                CompositionLocalProvider(LocalContentColor provides chrome.glassSelected) {
+                    selectedScreen.icon()
+                }
+            } else if (liquidGlass) {
                 selectedScreen.icon()
             } else {
                 // The flat bar marks its selected tab in primary, and this circle is that tab.
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                CompositionLocalProvider(LocalContentColor provides (chrome?.navigationSelectedText ?: MaterialTheme.colorScheme.primary)) {
                     selectedScreen.icon()
                 }
             }
@@ -288,10 +296,19 @@ actual fun LiquidGlassAppBottomNavigationBar(
                                         { luminance.value },
                                         CircleShape,
                                         searchFabInteraction,
-                                    ).clickable { selectTab(BottomNavScreen.Search.ordinal) },
+                                    ).then(if (chrome != null) Modifier.background(
+                                        (if (selectedIndex == BottomNavScreen.Search.ordinal) chrome.navigationSelected else chrome.navigation).copy(alpha = if (isDark) 0.65f else 0.80f),
+                                        CircleShape,
+                                    ) else Modifier).clickable { selectTab(BottomNavScreen.Search.ordinal) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            BottomNavScreen.Search.icon()
+                            if (chrome != null) {
+                                CompositionLocalProvider(LocalContentColor provides (if (selectedIndex == BottomNavScreen.Search.ordinal) chrome.glassSelected else chrome.glassText)) {
+                                    BottomNavScreen.Search.icon()
+                                }
+                            } else {
+                                BottomNavScreen.Search.icon()
+                            }
                         }
                     } else {
                         FlatTabBar(

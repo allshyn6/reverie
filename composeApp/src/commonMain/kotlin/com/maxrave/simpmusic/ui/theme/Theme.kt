@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
 import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.expect.ui.SystemBarAppearanceEffect
 import com.maxrave.simpmusic.expect.ui.platformDynamicColorScheme
 
@@ -167,9 +169,9 @@ private fun ColorScheme.withUltravioletStereo(isDark: Boolean): ColorScheme =
             onTertiary = Color(0xFF20175B),
             tertiaryContainer = Color(0xFF44368D),
             onTertiaryContainer = Color(0xFFF1EEFF),
-            background = Color(0xFF19145C),
+            background = Color(0xFF241D5D),
             onBackground = Color(0xFFF1EEFF),
-            surface = Color(0xFF19145C),
+            surface = Color(0xFF241D5D),
             onSurface = Color(0xFFF1EEFF),
             surfaceVariant = Color(0xFF332B80),
             onSurfaceVariant = Color(0xFFC5DEFF),
@@ -201,9 +203,9 @@ private fun ColorScheme.withUltravioletStereo(isDark: Boolean): ColorScheme =
             onTertiary = Color(0xFFFFFFFF),
             tertiaryContainer = Color(0xFFD9E7FF),
             onTertiaryContainer = Color(0xFF142C76),
-            background = Color(0xFFF3F1FF),
+            background = Color(0xFFF1F3FF),
             onBackground = Color(0xFF19145C),
-            surface = Color(0xFFF3F1FF),
+            surface = Color(0xFFF1F3FF),
             onSurface = Color(0xFF19145C),
             surfaceVariant = Color(0xFFE2E0FF),
             onSurfaceVariant = Color(0xFF353174),
@@ -284,6 +286,11 @@ fun AppTheme(
                 modifyColorScheme = { cs -> if (useUltravioletStereo) cs.withUltravioletStereo(true) else cs },
             )
         }
+    val reverieChrome = if (useUltravioletStereo && getPlatform() == Platform.iOS) {
+        if (isDark) DarkReverieChrome else LightReverieChrome
+    } else {
+        null
+    }
     SystemBarAppearanceEffect(isDark)
     // Provided outside the theme: typo() below reads them while building the theme's typography.
     CompositionLocalProvider(LocalSystemFont provides systemFont, LocalTextScale provides textSize.scale) {
@@ -301,6 +308,7 @@ fun AppTheme(
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalTitleMarquee provides titleMarquee,
                     LocalIsAmoled provides isAmoled,
+                    LocalReverieChrome provides reverieChrome,
                     content = content,
                 )
             },

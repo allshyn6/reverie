@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.ui.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,7 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.ui.theme.typo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -133,6 +135,7 @@ fun LiquidGlassTabBar(
     val animationScope = rememberCoroutineScope()
     val barInteraction = rememberGlassInteraction()
     val isDark = LocalIsDarkTheme.current
+    val chrome = LocalReverieChrome.current
 
     var currentIndex by remember { mutableIntStateOf(selectedTab.coerceAtLeast(0)) }
     // [0] = a real drag happened (vs a pure tap) — keeps the blob from snapping back
@@ -202,7 +205,11 @@ fun LiquidGlassTabBar(
         // bar and the mini player read as one material (drawInteractiveGlass, no white veil).
         // barInteraction makes the whole capsule respond to a press (scale + touch glow) like iOS;
         // it's observe-only, so tab taps and the blob drag keep working.
-        Box(Modifier.matchParentSize().drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, CapsuleShape, barInteraction))
+        Box(
+            Modifier.matchParentSize()
+                .drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, CapsuleShape, barInteraction)
+                .then(if (chrome != null) Modifier.background(chrome.navigation.copy(alpha = if (isDark) 0.65f else 0.80f), CapsuleShape) else Modifier),
+        )
 
         // The bar may be handed any width from the folded circle up to its full width, and the glass
         // above follows it. The blob and the tabs keep their full-width layout and are clipped to
@@ -273,7 +280,8 @@ fun LiquidGlassTabBar(
                                 // the Settings glass look with it like every other glass surface.
                                 drawGlassVeil(isDark, darken, Color.Black)
                             },
-                        ).width(tabWidth)
+                        ).then(if (chrome != null) Modifier.background(chrome.navigationSelected.copy(alpha = if (isDark) 0.78f else 0.86f), CapsuleShape) else Modifier)
+                        .width(tabWidth)
                         .height(BlobHeight),
                 )
 
@@ -343,7 +351,8 @@ private fun LiquidGlassTab(
     width: Dp,
     onClick: () -> Unit,
 ) {
-    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val chrome = LocalReverieChrome.current
+    val color = if (selected) chrome?.glassSelected ?: MaterialTheme.colorScheme.primary else chrome?.glassText ?: MaterialTheme.colorScheme.onSurface
     Column(
         Modifier
             .width(width)

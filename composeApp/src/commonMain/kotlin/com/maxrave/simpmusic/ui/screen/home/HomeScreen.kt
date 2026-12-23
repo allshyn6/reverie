@@ -180,6 +180,7 @@ import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.utils.eligiblePromos
@@ -350,7 +351,8 @@ fun HomeScreen(
     var topHeaderColor by remember {
         mutableStateOf(backgroundColor)
     }
-    val animatedColor by animateColorAsState(topHeaderColor, tween(500))
+    val chrome = LocalReverieChrome.current
+    val animatedColor by animateColorAsState(chrome?.homeHeader ?: topHeaderColor, tween(500))
     val mainHomeThumbnail by viewModel.mainHomeThumbnail.collectAsStateWithLifecycle()
     // YouTube's Home backdrop, drawn over the tint taken from the first card's artwork. A response
     // that carries none keeps the tint alone, and a failed load drops the image and its scrim,
@@ -824,7 +826,7 @@ fun HomeScreen(
                                                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                                                 }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
                                     ) {
-                                        if (headerImage != null && !headerImageFailed) {
+                                        if (chrome == null && headerImage != null && !headerImageFailed) {
                                             AsyncImage(
                                                 model =
                                                     ImageRequest

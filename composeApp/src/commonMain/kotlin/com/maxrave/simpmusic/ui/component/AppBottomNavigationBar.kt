@@ -44,6 +44,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -169,8 +170,9 @@ internal fun FlatTabBar(
     modifier: Modifier = Modifier,
     collapsedContent: (@Composable () -> Unit)? = null,
 ) {
-    val capsuleColor = MaterialTheme.colorScheme.surfaceContainer
-    val indicatorColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val chrome = LocalReverieChrome.current
+    val capsuleColor = chrome?.navigation ?: MaterialTheme.colorScheme.surfaceContainer
+    val indicatorColor = chrome?.navigationSelected ?: MaterialTheme.colorScheme.surfaceContainerHighest
     val tabWidth = flatTabWidth(tabs.size, availableWidth)
     val fullWidth = tabWidth * tabs.size + CapsuleInset * 2
     val selectedPosition = tabs.indexOfFirst { it.ordinal == selectedIndex }
@@ -241,9 +243,9 @@ internal fun FlatTabBar(
                         val selected = position == activePosition
                         val contentColor =
                             if (selected) {
-                                MaterialTheme.colorScheme.primary
+                                chrome?.navigationSelectedText ?: MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                chrome?.navigationText ?: MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         Column(
                             modifier =
@@ -284,6 +286,7 @@ internal fun FlatSearchButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val chrome = LocalReverieChrome.current
     Box(
         modifier =
             modifier
@@ -291,9 +294,9 @@ internal fun FlatSearchButton(
                 .clip(CircleShape)
                 .background(
                     if (selected) {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
+                        chrome?.navigationSelected ?: MaterialTheme.colorScheme.surfaceContainerHighest
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainer
+                        chrome?.navigation ?: MaterialTheme.colorScheme.surfaceContainer
                     },
                 ).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -301,9 +304,9 @@ internal fun FlatSearchButton(
         CompositionLocalProvider(
             LocalContentColor provides
                 if (selected) {
-                    MaterialTheme.colorScheme.primary
+                    chrome?.navigationSelectedText ?: MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    chrome?.navigationText ?: MaterialTheme.colorScheme.onSurfaceVariant
                 },
         ) {
             BottomNavScreen.Search.icon()

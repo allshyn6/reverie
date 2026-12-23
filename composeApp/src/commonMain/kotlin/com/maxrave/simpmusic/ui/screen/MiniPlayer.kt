@@ -138,6 +138,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.toAudioQualityLabel
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.scaledSp
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -277,6 +278,7 @@ fun MiniPlayer(
     }
 
     if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
+        val chrome = LocalReverieChrome.current
         // One shape for both the Card and the clip below. They must not diverge: the clip wraps
         // the Card's own background draw, so the larger radius wins and silently becomes the
         // visible one.
@@ -286,8 +288,8 @@ fun MiniPlayer(
             if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
                 Color.Transparent
             } else {
-                // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
-                MaterialTheme.colorScheme.surfaceContainer
+                // The default Reverie player has a distinct cornflower surface.
+                chrome?.playerSurface ?: MaterialTheme.colorScheme.surfaceContainer
             }
         // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
         val isFlat = isLiquidGlassEnabled != DataStoreManager.TRUE
@@ -409,8 +411,8 @@ fun MiniPlayer(
                                     CircularWavyProgressIndicator(
                                         progress = { animatedProgress },
                                         modifier = Modifier.fillMaxSize(),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        color = chrome?.playerProgress ?: MaterialTheme.colorScheme.primary,
+                                        trackColor = chrome?.playerTrack ?: MaterialTheme.colorScheme.surfaceContainerHighest,
                                         stroke = ringStroke,
                                         trackStroke = ringStroke,
                                         // A raw 0/1, never a tweened value: the node animates amplitude
@@ -524,7 +526,8 @@ fun MiniPlayer(
                     }
                     // Flat: 40dp in the 56dp pill leaves an even 8dp ring.
                     val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
+                    val playColor = chrome?.playerOnPlay ?: if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
+                    val playSurface = chrome?.playerPlay ?: MaterialTheme.colorScheme.primary
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
                     // background(shape), not clip: the heart's like-burst draws outside its bounds.
                     Box(
@@ -547,7 +550,7 @@ fun MiniPlayer(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                                .then(if (isFlat || chrome != null) Modifier.background(playSurface, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -590,7 +593,7 @@ fun MiniPlayer(
                                             color = Color.Transparent,
                                             shape = RoundedCornerShape(4.dp),
                                         ),
-                                color = textColor,
+                                color = chrome?.playerProgress ?: textColor,
                                 trackColor = Color.Transparent,
                                 strokeCap = StrokeCap.Round,
                                 drawStopIndicator = {},
