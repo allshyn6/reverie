@@ -7,28 +7,28 @@ import androidx.compose.ui.graphics.Color
 // ===== Brand =====
 
 /**
- * Brand seed color. The whole Material 3 ColorScheme is generated from this
- * color at runtime — see [AppTheme].
+ * Reverie's violet seed for generated Material 3 colors. The default scheme
+ * also receives explicit ultraviolet stereo colors in [AppTheme].
  */
-val seed = Color(0xFF8ECAE6)
+val seed = Color(0xFF6550F5)
 
 // ===== Semantic colors (not derivable from the color scheme) =====
 
 /** Liked/favorite state (heart buttons, favorite tiles). */
-val favoriteColor = Color(0xFFFF4081)
+val favoriteColor = Color(0xFFED91DB)
 
 /** Currently playing lyric line. */
-val lyricActiveColor = Color(0xFFFFFF00)
+val lyricActiveColor = Color(0xFFED91DB)
 
-val shimmerBackground = Color(0x7E383737)
-val shimmerLine = Color(0xFF4D4848)
+val shimmerBackground = Color(0x7E30297D)
+val shimmerLine = Color(0xFF554AA0)
 
 // Light-theme counterparts of the shimmer tokens.
-val shimmerBackgroundLight = Color(0x7EDCD8D8)
-val shimmerLineLight = Color(0xFFCFC8C8)
+val shimmerBackgroundLight = Color(0x7EE1DEFF)
+val shimmerLineLight = Color(0xFFC6BFF2)
 
-val overlay = Color(0x32242424)
-val blackMoreOverlay = Color(0x8f242424)
+val overlay = Color(0x32100D38)
+val blackMoreOverlay = Color(0x8F100D38)
 
 // ===== Desktop shell =====
 // Spotify-style layering for the desktop window: the window itself takes the extreme, panels

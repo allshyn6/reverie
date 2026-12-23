@@ -50,6 +50,8 @@ private val DarkAppColors =
 // Overlays stay dark in both themes: they cover artwork, where content is always light.
 private val LightAppColors =
     DarkAppColors.copy(
+        favorite = Color(0xFF8B337D),
+        lyricActive = Color(0xFF8B337D),
         shimmerBackground = shimmerBackgroundLight,
         shimmerLine = shimmerLineLight,
     )
@@ -149,6 +151,78 @@ private fun ColorScheme.withNeutralLightSurfaces(): ColorScheme =
         inverseOnSurface = Color(0xFFF1F1F1),
     )
 
+/** Reverie's ultraviolet stereo palette. Keep Material's generated error and fixed-color roles. */
+private fun ColorScheme.withUltravioletStereo(isDark: Boolean): ColorScheme =
+    if (isDark) {
+        copy(
+            primary = Color(0xFFC5DEFF),
+            onPrimary = Color(0xFF19145C),
+            primaryContainer = Color(0xFF3420B5),
+            onPrimaryContainer = Color(0xFFF1EEFF),
+            secondary = Color(0xFFED91DB),
+            onSecondary = Color(0xFF481448),
+            secondaryContainer = Color(0xFF59215D),
+            onSecondaryContainer = Color(0xFFFAD4F2),
+            tertiary = Color(0xFFBBB5FF),
+            onTertiary = Color(0xFF20175B),
+            tertiaryContainer = Color(0xFF44368D),
+            onTertiaryContainer = Color(0xFFF1EEFF),
+            background = Color(0xFF19145C),
+            onBackground = Color(0xFFF1EEFF),
+            surface = Color(0xFF19145C),
+            onSurface = Color(0xFFF1EEFF),
+            surfaceVariant = Color(0xFF332B80),
+            onSurfaceVariant = Color(0xFFC5DEFF),
+            surfaceTint = Color(0xFFC5DEFF),
+            surfaceBright = Color(0xFF3A3284),
+            surfaceDim = Color(0xFF100D38),
+            surfaceContainerLowest = Color(0xFF100D38),
+            surfaceContainerLow = Color(0xFF211B67),
+            surfaceContainer = Color(0xFF272075),
+            surfaceContainerHigh = Color(0xFF30297D),
+            surfaceContainerHighest = Color(0xFF3A3284),
+            outline = Color(0xFFA3A4E1),
+            outlineVariant = Color(0xFF5F58A5),
+            inverseSurface = Color(0xFFE6E4FF),
+            inverseOnSurface = Color(0xFF19145C),
+            inversePrimary = Color(0xFF3420B5),
+        )
+    } else {
+        copy(
+            primary = Color(0xFF3420B5),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFDCD7FF),
+            onPrimaryContainer = Color(0xFF19145C),
+            secondary = Color(0xFF8B337D),
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFFF8D4F2),
+            onSecondaryContainer = Color(0xFF481448),
+            tertiary = Color(0xFF3653A7),
+            onTertiary = Color(0xFFFFFFFF),
+            tertiaryContainer = Color(0xFFD9E7FF),
+            onTertiaryContainer = Color(0xFF142C76),
+            background = Color(0xFFF3F1FF),
+            onBackground = Color(0xFF19145C),
+            surface = Color(0xFFF3F1FF),
+            onSurface = Color(0xFF19145C),
+            surfaceVariant = Color(0xFFE2E0FF),
+            onSurfaceVariant = Color(0xFF353174),
+            surfaceTint = Color(0xFF3420B5),
+            surfaceBright = Color(0xFFFFFFFF),
+            surfaceDim = Color(0xFFD5D2F5),
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFEEEDFF),
+            surfaceContainer = Color(0xFFE8E6FF),
+            surfaceContainerHigh = Color(0xFFE1DEFF),
+            surfaceContainerHighest = Color(0xFFDAD6FA),
+            outline = Color(0xFF716BB0),
+            outlineVariant = Color(0xFFBDB8E8),
+            inverseSurface = Color(0xFF272075),
+            inverseOnSurface = Color(0xFFF1EEFF),
+            inversePrimary = Color(0xFFC5DEFF),
+        )
+    }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AppTheme(
@@ -179,8 +253,8 @@ fun AppTheme(
         } else {
             seed
         }
-    // Light pins the neutrals to a neutral-grey ramp (the seed otherwise tints them warm/cream);
-    // dark keeps the generated neutrals as they are.
+    // Only override the default scheme; explicit custom colors, wallpaper, and AMOLED keep their own behavior.
+    val useUltravioletStereo = themeColorSource == DataStoreManager.THEME_COLOR_DEFAULT && !isAmoled
     val colorScheme =
         wallpaperScheme
             ?: rememberDynamicColorScheme(
@@ -189,7 +263,13 @@ fun AppTheme(
                 // AMOLED theme: MaterialKolor pins background/surface to #000 and onBackground/onSurface to #FFF.
                 isAmoled = isAmoled,
                 style = PaletteStyle.TonalSpot,
-                modifyColorScheme = { cs -> if (isDark) cs else cs.withNeutralLightSurfaces() },
+                modifyColorScheme = { cs ->
+                    when {
+                        useUltravioletStereo -> cs.withUltravioletStereo(isDark)
+                        isDark -> cs
+                        else -> cs.withNeutralLightSurfaces()
+                    }
+                },
             )
     // Immersive screens stay dark even at light theme (see [ForceDarkContent]). Resolve their scheme
     // once here instead of letting every such subtree build a palette of its own.
@@ -201,6 +281,7 @@ fun AppTheme(
                 seedColor = seedColor,
                 isDark = true,
                 style = PaletteStyle.TonalSpot,
+                modifyColorScheme = { cs -> if (useUltravioletStereo) cs.withUltravioletStereo(true) else cs },
             )
         }
     SystemBarAppearanceEffect(isDark)
