@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
@@ -136,6 +137,10 @@ fun LiquidGlassTabBar(
     val barInteraction = rememberGlassInteraction()
     val isDark = LocalIsDarkTheme.current
     val chrome = LocalReverieChrome.current
+    val capsuleShape = if (chrome != null) RoundedCornerShape(18.dp) else CapsuleShape
+    val blobShape = if (chrome != null) RoundedCornerShape(12.dp) else CapsuleShape
+    val barHeight = if (chrome != null) 56.dp else BarHeight
+    val blobHeight = if (chrome != null) 48.dp else BlobHeight
 
     var currentIndex by remember { mutableIntStateOf(selectedTab.coerceAtLeast(0)) }
     // [0] = a real drag happened (vs a pure tap) — keeps the blob from snapping back
@@ -192,7 +197,7 @@ fun LiquidGlassTabBar(
     Box(
         modifier =
             modifier
-                .height(BarHeight)
+                .height(barHeight)
                 .width(fullWidth)
                 // Press detection for the whole capsule lives on the outer Box — it's the common
                 // ancestor of the glass, blob and tab Row, so it sees the touch on the Initial pass
@@ -207,19 +212,19 @@ fun LiquidGlassTabBar(
         // it's observe-only, so tab taps and the blob drag keep working.
         Box(
             Modifier.matchParentSize()
-                .drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, CapsuleShape, barInteraction)
-                .then(if (chrome != null) Modifier.background(chrome.navigation.copy(alpha = if (isDark) 0.65f else 0.80f), CapsuleShape) else Modifier),
+                .drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, capsuleShape, barInteraction)
+                .then(if (chrome != null) Modifier.background(chrome.navigation.copy(alpha = if (isDark) 0.65f else 0.80f), capsuleShape).border(0.75.dp, chrome.edge, capsuleShape) else Modifier),
         )
 
         // The bar may be handed any width from the folded circle up to its full width, and the glass
         // above follows it. The blob and the tabs keep their full-width layout and are clipped to
         // the glass instead, so a growing glass uncovers them from the start edge. The clip is off
         // at rest, where the pressed blob has to bulge out of the capsule.
-        Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, CapsuleShape)) {
+        Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, capsuleShape)) {
             Box(
                 Modifier
                     .wrapContentSize(Alignment.CenterStart, unbounded = true)
-                    .size(fullWidth, BarHeight),
+                    .size(fullWidth, barHeight),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 // 2) Frosted blob selection indicator — slides behind the icons.
@@ -234,7 +239,7 @@ fun LiquidGlassTabBar(
                                 BarInset.toPx()
                         }.drawBackdrop(
                             backdrop = backdrop,
-                            shape = { CapsuleShape },
+                            shape = { blobShape },
                             effects = {
                                 // Luminance only drives the blur here (frosted pill); brightness/contrast stay
                                 // neutral and the "đục đen" darkening is applied in onDrawSurface.
@@ -280,9 +285,9 @@ fun LiquidGlassTabBar(
                                 // the Settings glass look with it like every other glass surface.
                                 drawGlassVeil(isDark, darken, Color.Black)
                             },
-                        ).then(if (chrome != null) Modifier.background(chrome.navigationSelected.copy(alpha = if (isDark) 0.78f else 0.86f), CapsuleShape) else Modifier)
+                        ).then(if (chrome != null) Modifier.background(chrome.navigationSelected.copy(alpha = if (isDark) 0.78f else 0.86f), blobShape) else Modifier)
                         .width(tabWidth)
-                        .height(BlobHeight),
+                        .height(blobHeight),
                 )
 
                 // 3) Crisp icons + labels on top, carrying the blob drag gesture.
@@ -357,7 +362,7 @@ private fun LiquidGlassTab(
         Modifier
             .width(width)
             .fillMaxHeight()
-            .clip(CapsuleShape)
+            .clip(if (chrome != null) RoundedCornerShape(12.dp) else CapsuleShape)
             .clickable(
                 interactionSource = null,
                 indication = null,
@@ -370,7 +375,7 @@ private fun LiquidGlassTab(
         CompositionLocalProvider(LocalContentColor provides color) {
             screen.icon()
             Text(
-                text = stringResource(screen.title),
+                text = stringResource(screen.title).let { if (chrome != null) it.lowercase() else it },
                 style = typo().bodySmall,
                 color = color,
                 maxLines = 1,

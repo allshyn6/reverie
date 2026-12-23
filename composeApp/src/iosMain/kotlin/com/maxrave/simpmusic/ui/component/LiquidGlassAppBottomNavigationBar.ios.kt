@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -89,6 +91,11 @@ actual fun LiquidGlassAppBottomNavigationBar(
     val layer = rememberGraphicsLayer()
     val searchFabInteraction = rememberGlassInteraction()
     val chrome = LocalReverieChrome.current
+    val barHeightDp = if (chrome != null) 56.dp else BarHeight
+    val searchSizeDp = if (chrome != null) 48.dp else SearchSize
+    val searchGapDp = if (chrome != null) 8.dp else SearchGap
+    val miniHeightDp = if (chrome != null) 52.dp else 56.dp
+    val searchShape = if (chrome != null) RoundedCornerShape(14.dp) else CircleShape
     val isDark = LocalIsDarkTheme.current
     // Only the glass reads what is behind it.
     val luminance = rememberGlassLuminance(layer, enabled = liquidGlass)
@@ -173,7 +180,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
 
     // Flat: the bar's own 16dp side edges, so the two line up, and its 8dp gaps.
     val miniPlayerPadding = if (liquidGlass) 12.dp else 16.dp
-    val miniPlayerGap = if (liquidGlass) 12.dp else 8.dp
+    val miniPlayerGap = if (chrome != null) 6.dp else if (liquidGlass) 12.dp else 8.dp
 
     LaunchedEffect(isScrolledToTop) {
         Logger.d(TAG, "isScrolledToTop: $isScrolledToTop")
@@ -246,7 +253,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
         // The capsule's budget: the row minus its edge padding, the gap and the search FAB. The
         // capsule caps its tabs at TabWidth, so with two or three tabs it ends up narrower and the
         // toolbar centres capsule + gap + FAB as one cluster (see decoupledConstraints).
-        val capsuleBudget = maxWidth - BarEdgePadding * 2 - SearchGap - SearchSize
+        val capsuleBudget = maxWidth - BarEdgePadding * 2 - searchGapDp - searchSizeDp
         val capsuleWidth =
             if (liquidGlass) {
                 liquidGlassTabBarWidth(barTabs.size, capsuleBudget)
@@ -287,19 +294,19 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         Box(
                             modifier =
                                 Modifier
-                                    .size(SearchSize)
+                                    .size(searchSizeDp)
                                     .drawInteractiveGlass(
                                         LocalIsDarkTheme.current,
                                         backdrop,
                                         // Only the capsule records the shared sample; Search must not overwrite it.
                                         null,
                                         { luminance.value },
-                                        CircleShape,
+                                        searchShape,
                                         searchFabInteraction,
                                     ).then(if (chrome != null) Modifier.background(
                                         (if (selectedIndex == BottomNavScreen.Search.ordinal) chrome.navigationSelected else chrome.navigation).copy(alpha = if (isDark) 0.65f else 0.80f),
-                                        CircleShape,
-                                    ) else Modifier).clickable { selectTab(BottomNavScreen.Search.ordinal) },
+                                        searchShape,
+                                    ).border(0.75.dp, chrome.edge, searchShape) else Modifier).clickable { selectTab(BottomNavScreen.Search.ordinal) },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (chrome != null) {
@@ -327,8 +334,8 @@ actual fun LiquidGlassAppBottomNavigationBar(
             ) { measurables, constraints ->
                 val folded = CollapsedBarSize.roundToPx()
                 val capsule = capsuleWidth.roundToPx()
-                val gap = SearchGap.roundToPx()
-                val search = SearchSize.roundToPx()
+                val gap = searchGapDp.roundToPx()
+                val search = searchSizeDp.roundToPx()
                 val expanded = capsule + gap + search
                 val width =
                     if (constraints.hasFixedWidth) {
@@ -340,7 +347,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                     if (constraints.hasFixedHeight) {
                         constraints.maxHeight
                     } else {
-                        BarHeight.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
+                        barHeightDp.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
                     }
                 val progress = ((width - folded).toFloat() / (expanded - folded).coerceAtLeast(1)).coerceIn(0f, 1f)
                 val bar = measurables[0].measure(Constraints.fixed(lerp(folded, capsule, progress), height))
@@ -362,7 +369,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = miniPlayerPadding)
-                    .height(56.dp),
+                    .height(miniHeightDp),
                 backdrop = backdrop,
                 isVisible = isShowMiniPlayer,
                 onClick = {
@@ -379,11 +386,11 @@ actual fun LiquidGlassAppBottomNavigationBar(
             val parentWidth = constraints.maxWidth
             val edge = BarEdgePadding.roundToPx()
             val folded = CollapsedBarSize.roundToPx()
-            val barHeight = BarHeight.roundToPx()
+            val barHeight = barHeightDp.roundToPx()
             // Expanded: capsule + gap + search, centred between the edge paddings.
-            val expandedWidth = (capsuleWidth + SearchGap + SearchSize).roundToPx().coerceAtMost(parentWidth - edge * 2)
+            val expandedWidth = (capsuleWidth + searchGapDp + searchSizeDp).roundToPx().coerceAtMost(parentWidth - edge * 2)
             val showMini = isShowMiniPlayer && measurables.size > 1
-            val miniHeight = 56.dp.roundToPx()
+            val miniHeight = miniHeightDp.roundToPx()
             val gap = miniPlayerGap.roundToPx()
             val pad = miniPlayerPadding.roundToPx()
 

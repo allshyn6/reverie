@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
@@ -171,6 +172,10 @@ internal fun FlatTabBar(
     collapsedContent: (@Composable () -> Unit)? = null,
 ) {
     val chrome = LocalReverieChrome.current
+    val barHeight = if (chrome != null) 56.dp else FlatBarHeight
+    val indicatorHeight = if (chrome != null) 48.dp else FlatIndicatorHeight
+    val barShape = if (chrome != null) RoundedCornerShape(18.dp) else RoundedCornerShape(FlatBarHeight / 2)
+    val indicatorShape = if (chrome != null) RoundedCornerShape(12.dp) else RoundedCornerShape(FlatIndicatorHeight / 2)
     val capsuleColor = chrome?.navigation ?: MaterialTheme.colorScheme.surfaceContainer
     val indicatorColor = chrome?.navigationSelected ?: MaterialTheme.colorScheme.surfaceContainerHighest
     val tabWidth = flatTabWidth(tabs.size, availableWidth)
@@ -190,11 +195,12 @@ internal fun FlatTabBar(
     Box(
         modifier =
             modifier
-                .height(FlatBarHeight)
+                .height(barHeight)
                 .width(fullWidth)
                 // Also what cuts the full-width tabs down to the surface while the bar is folding.
-                .clip(RoundedCornerShape(FlatBarHeight / 2))
-                .background(capsuleColor),
+                .clip(barShape)
+                .background(capsuleColor)
+                .then(if (chrome != null) Modifier.border(0.75.dp, chrome.edge, barShape) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, clipShape = null)) {
@@ -202,7 +208,7 @@ internal fun FlatTabBar(
                 modifier =
                     Modifier
                         .wrapContentSize(Alignment.CenterStart, unbounded = true)
-                        .size(fullWidth, FlatBarHeight)
+                        .size(fullWidth, barHeight)
                         .padding(horizontal = CapsuleInset)
                         // Press and drag along the tabs to slide the indicator; letting go selects the
                         // tab it rests on. Once the drag starts it cancels the tab's own click.
@@ -233,8 +239,8 @@ internal fun FlatTabBar(
                         modifier =
                             Modifier
                                 .offset(x = indicatorOffset)
-                                .size(width = tabWidth, height = FlatIndicatorHeight)
-                                .clip(RoundedCornerShape(FlatIndicatorHeight / 2))
+                                .size(width = tabWidth, height = indicatorHeight)
+                                .clip(indicatorShape)
                                 .background(indicatorColor),
                     )
                 }
@@ -252,7 +258,7 @@ internal fun FlatTabBar(
                                 Modifier
                                     .width(tabWidth)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(FlatIndicatorHeight / 2))
+                                    .clip(indicatorShape)
                                     .clickable { onTabSelected(screen) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -261,7 +267,7 @@ internal fun FlatTabBar(
                                 screen.icon()
                             }
                             Text(
-                                stringResource(screen.title),
+                                stringResource(screen.title).let { if (chrome != null) it.lowercase() else it },
                                 style = typo().bodySmall,
                                 color = contentColor,
                                 maxLines = 1,
@@ -287,18 +293,20 @@ internal fun FlatSearchButton(
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalReverieChrome.current
+    val searchShape = if (chrome != null) RoundedCornerShape(14.dp) else CircleShape
     Box(
         modifier =
             modifier
-                .size(FlatIndicatorHeight)
-                .clip(CircleShape)
+                .size(if (chrome != null) 48.dp else FlatIndicatorHeight)
+                .clip(searchShape)
                 .background(
                     if (selected) {
                         chrome?.navigationSelected ?: MaterialTheme.colorScheme.surfaceContainerHighest
                     } else {
                         chrome?.navigation ?: MaterialTheme.colorScheme.surfaceContainer
                     },
-                ).clickable(onClick = onClick),
+                ).then(if (chrome != null) Modifier.border(0.75.dp, chrome.edge, searchShape) else Modifier)
+                .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(

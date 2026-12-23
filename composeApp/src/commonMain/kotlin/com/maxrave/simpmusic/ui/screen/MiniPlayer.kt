@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -282,7 +283,7 @@ fun MiniPlayer(
         // One shape for both the Card and the clip below. They must not diverge: the clip wraps
         // the Card's own background draw, so the larger radius wins and silently becomes the
         // visible one.
-        val miniPlayerShape = CircleShape
+        val miniPlayerShape = if (chrome != null) RoundedCornerShape(16.dp) else CircleShape
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
             if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
@@ -313,6 +314,7 @@ fun MiniPlayer(
                         Modifier
                             .clip(miniPlayerShape)
                             .offset { IntOffset(0, offsetY.value.roundToInt()) }
+                            .then(if (chrome != null) Modifier.border(0.75.dp, chrome.edge, miniPlayerShape) else Modifier)
                             .clickable(
                                 onClick = onClick,
                             ).pointerInput(Unit) {
@@ -525,17 +527,18 @@ fun MiniPlayer(
                         }
                     }
                     // Flat: 40dp in the 56dp pill leaves an even 8dp ring.
-                    val controlSize = if (isFlat) 40.dp else 48.dp
+                    val controlSize = if (chrome != null) 44.dp else if (isFlat) 40.dp else 48.dp
+                    val controlShape = if (chrome != null) RoundedCornerShape(12.dp) else CircleShape
                     val playColor = chrome?.playerOnPlay ?: if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
                     val playSurface = chrome?.playerPlay ?: MaterialTheme.colorScheme.primary
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(modifier = Modifier.width(if (chrome != null) 6.dp else if (isFlat) 8.dp else 15.dp))
                     // background(shape), not clip: the heart's like-burst draws outside its bounds.
                     Box(
                         modifier =
                             if (isFlat) {
                                 Modifier
                                     .size(controlSize)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, controlShape)
                             } else {
                                 Modifier
                             },
@@ -545,12 +548,12 @@ fun MiniPlayer(
                             sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                         }
                     }
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(modifier = Modifier.width(if (chrome != null) 6.dp else if (isFlat) 8.dp else 15.dp))
                     Box(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat || chrome != null) Modifier.background(playSurface, CircleShape) else Modifier),
+                                .then(if (isFlat || chrome != null) Modifier.background(playSurface, controlShape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -570,7 +573,7 @@ fun MiniPlayer(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(modifier = Modifier.width(if (chrome != null) 6.dp else if (isFlat) 8.dp else 15.dp))
                 }
                 // The flat card shows progress as the ring around its artwork instead.
                 if (!isFlat) {

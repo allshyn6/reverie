@@ -8,6 +8,10 @@ import androidx.compose.ui.graphics.Color
 @Immutable
 data class ReverieChrome(
     val homeHeader: Color,
+    val homeBloom: Color,
+    val detail: Color,
+    val edge: Color,
+    val sectionAccents: List<Color>,
     val navigation: Color,
     val navigationSelected: Color,
     val navigationText: Color,
@@ -25,11 +29,15 @@ internal val LocalReverieChrome = staticCompositionLocalOf<ReverieChrome?> { nul
 
 internal val DarkReverieChrome = ReverieChrome(
     homeHeader = Color(0xFF31469F),
+    homeBloom = Color(0xFF9A58C9),
+    detail = Color(0xFFE6C9FF),
+    edge = Color(0xFFB8BFFF).copy(alpha = 0.38f),
+    sectionAccents = listOf(Color(0xFFB4C7FF), Color(0xFFF6B5E2), Color(0xFFD8C2FF), Color(0xFFF1F3FF)),
     navigation = Color(0xFF3949B2),
-    navigationSelected = Color(0xFF5843B3),
+    navigationSelected = Color(0xFF6841AD),
     navigationText = Color(0xFFF1F3FF),
     navigationSelectedText = Color(0xFFE4DCFF),
-    playerSurface = Color(0xFF263282),
+    playerSurface = Color(0xFF35317F),
     playerPlay = Color(0xFFF69EDC),
     playerOnPlay = Color(0xFF241D5D),
     playerProgress = Color(0xFF879FEA),
@@ -40,11 +48,15 @@ internal val DarkReverieChrome = ReverieChrome(
 
 internal val LightReverieChrome = ReverieChrome(
     homeHeader = Color(0xFFCFDAFF),
+    homeBloom = Color(0xFFF0A2DB),
+    detail = Color(0xFF6944A2),
+    edge = Color(0xFF5D58B1).copy(alpha = 0.30f),
+    sectionAccents = listOf(Color(0xFF3048A5), Color(0xFF873474), Color(0xFF6740A4), Color(0xFF263282)),
     navigation = Color(0xFFDCE5FF),
-    navigationSelected = Color(0xFFE4DCFF),
+    navigationSelected = Color(0xFFEAD6F7),
     navigationText = Color(0xFF263282),
     navigationSelectedText = Color(0xFF301CD1),
-    playerSurface = Color(0xFFE2D8F8),
+    playerSurface = Color(0xFFE8D9F5),
     playerPlay = Color(0xFFCC6ACB),
     playerOnPlay = Color(0xFF030E6E),
     playerProgress = Color(0xFF495ED9),

@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import com.maxrave.ktorext.getEngine
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -826,6 +828,37 @@ fun HomeScreen(
                                                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                                                 }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
                                     ) {
+                                        if (chrome != null) {
+                                            // Quiet, deterministic detail behind the first shelf, never over artwork or controls.
+                                            Canvas(Modifier.matchParentSize()) {
+                                                val unit = size.width / 400f
+                                                if (size.width > 0f && size.height > 0f) {
+                                                    drawCircle(
+                                                        brush = Brush.radialGradient(
+                                                            colors = listOf(chrome.homeBloom.copy(alpha = 0.18f), Color.Transparent),
+                                                            center = Offset(size.width * 0.83f, size.height * 0.12f),
+                                                            radius = size.width * 0.65f,
+                                                        ),
+                                                        radius = size.width * 0.65f,
+                                                        center = Offset(size.width * 0.83f, size.height * 0.12f),
+                                                    )
+                                                    repeat(180) { index ->
+                                                        val x = ((index * 73 + 19) % 181) / 181f
+                                                        val y = ((index * 127 + 31) % 191) / 191f
+                                                        drawCircle(chrome.detail.copy(alpha = 0.065f * (1f - y)), 0.65f * unit, Offset(x * size.width, y * size.height))
+                                                    }
+                                                    val stars = listOf(Offset(0.73f, 0.09f), Offset(0.82f, 0.14f), Offset(0.92f, 0.06f))
+                                                        .map { Offset(it.x * size.width, it.y * size.height) }
+                                                    stars.zipWithNext().forEach { (a, b) -> drawLine(chrome.detail.copy(alpha = 0.17f), a, b, unit) }
+                                                    stars.forEachIndexed { index, star ->
+                                                        val arm = (if (index == 1) 4f else 2.5f) * unit
+                                                        val ink = chrome.detail.copy(alpha = 0.42f)
+                                                        drawLine(ink, star - Offset(arm, 0f), star + Offset(arm, 0f), unit)
+                                                        drawLine(ink, star - Offset(0f, arm), star + Offset(0f, arm), unit)
+                                                    }
+                                                }
+                                            }
+                                        }
                                         if (chrome == null && headerImage != null && !headerImageFailed) {
                                             AsyncImage(
                                                 model =
@@ -1149,15 +1182,15 @@ fun HomeScreen(
                                 Chip(
                                     isAnimated = loading,
                                     isSelected = params == null && !moodExpanded,
-                                    text = stringResource(Res.string.all),
+                                    text = stringResource(Res.string.all).let { if (chrome != null) it.lowercase() else it },
                                     backdrop = chipBackdrop,
                                 ) {
                                     moodExpanded = false
                                     viewModel.setParams(null)
                                 }
                                 ExpandableChip(
-                                    text = stringResource(Res.string.mood),
-                                    options = homeMoods.map { stringResource(it.first) },
+                                    text = stringResource(Res.string.mood).let { if (chrome != null) it.lowercase() else it },
+                                    options = homeMoods.map { stringResource(it.first).let { if (chrome != null) it.lowercase() else it } },
                                     selectedIndex = homeMoods.indexOfFirst { it.second == params }.takeIf { it >= 0 },
                                     expanded = moodExpanded,
                                     onExpandedChange = { moodExpanded = it },
@@ -1415,6 +1448,7 @@ fun QuickPicks(
 
     // Quick picks draws its own header, and its 8dp around the block and 5dp around the title are
     // gaps no other shelf has: on Android they stood it 8dp further off the shelf above than the rest.
+    val chrome = LocalReverieChrome.current
     val compact = getPlatform() == Platform.Android
     Column(
         Modifier
@@ -1428,13 +1462,13 @@ fun QuickPicks(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(Res.string.let_s_start_with_a_radio),
+                    text = stringResource(Res.string.let_s_start_with_a_radio).let { if (chrome != null) it.lowercase() else it },
                     style = typo().bodySmall,
                 )
                 Text(
-                    text = stringResource(Res.string.quick_picks),
+                    text = stringResource(Res.string.quick_picks).let { if (chrome != null) it.lowercase() else it },
                     style = typo().headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = chrome?.sectionAccents?.first() ?: MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     modifier =
                         Modifier

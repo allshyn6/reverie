@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -208,6 +209,8 @@ fun HomeSectionHeader(
     navController: NavController,
     onPlayAll: () -> Unit,
 ) {
+    val chrome = LocalReverieChrome.current
+    val headingColor = chrome?.sectionAccents?.let { it[(data.title.hashCode() and Int.MAX_VALUE) % it.size] }
     val channelId = data.channelId
     val moreEndpoint = data.moreEndpoint
     Row(
@@ -274,7 +277,8 @@ fun HomeSectionHeader(
             Text(
                 text = data.title,
                 style = typo().headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = headingColor ?: MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (chrome != null) FontWeight.SemiBold else typo().headlineMedium.fontWeight,
                 maxLines = 1,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -302,6 +306,7 @@ fun SectionHeaderButton(
     text: String,
     onClick: () -> Unit,
 ) {
+    val chrome = LocalReverieChrome.current
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         TextButton(
             onClick = onClick,
@@ -313,7 +318,7 @@ fun SectionHeaderButton(
                     .textButtonColors()
                     .copy(contentColor = MaterialTheme.colorScheme.onSurface),
         ) {
-            Text(text, style = typo().bodySmall)
+            Text(if (chrome != null) text.lowercase() else text, style = typo().bodySmall)
         }
     }
 }
