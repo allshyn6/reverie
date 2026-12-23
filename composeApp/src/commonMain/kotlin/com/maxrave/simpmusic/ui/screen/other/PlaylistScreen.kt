@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.other
 
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -344,7 +345,10 @@ fun PlaylistScreen(
     val isPortrait = screenInfo.wDP < screenInfo.hDP
     val dominantColor = listColors.firstOrNull() ?: Color.Black
     // Apple Music-style page background from the artwork's dominant tone, held and faded (see UIExt.rememberPaletteColor).
-    val mutedPaletteBg = rememberPaletteColor(paletteState.palette)
+    val chrome = LocalReverieChrome.current
+    val artworkPageColor = rememberPaletteColor(paletteState.palette)
+    // Preserve a hint of artwork color but keep white detail-page text on a dark jewel surface.
+    val mutedPaletteBg = if (chrome != null) lerp(artworkPageColor, Color(0xFF241D5D), 0.82f) else artworkPageColor
 
     // Loading dialog
     val showLoadingDialog by viewModel.showLoadingDialog.collectAsStateWithLifecycle()
@@ -680,8 +684,8 @@ fun PlaylistScreen(
                                                                         Modifier
                                                                             .height(48.dp)
                                                                             .widthIn(min = 110.dp)
-                                                                            .clip(CircleShape)
-                                                                            .background(Color.White)
+                                                                            .clip(if (chrome != null) RoundedCornerShape(14.dp) else CircleShape)
+                                                                            .background(chrome?.playerPlay ?: Color.White)
                                                                             .clickable {
                                                                                 if (isThisPlaying) {
                                                                                     sharedViewModel.onUIEvent(UIEvent.PlayPause)
@@ -696,13 +700,13 @@ fun PlaylistScreen(
                                                                             imageVector =
                                                                                 if (isThisPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                                                             contentDescription = null,
-                                                                            tint = Color.Black,
+                                                                            tint = chrome?.playerOnPlay ?: Color.Black,
                                                                             modifier = Modifier.size(22.dp),
                                                                         )
                                                                         Spacer(modifier = Modifier.width(4.dp))
                                                                         Text(
-                                                                            text = if (isThisPlaying) "Pause" else "Play",
-                                                                            color = Color.Black,
+                                                                            text = if (isThisPlaying) (if (chrome != null) "pause" else "Pause") else (if (chrome != null) "play" else "Play"),
+                                                                            color = chrome?.playerOnPlay ?: Color.Black,
                                                                             style = typo().labelLarge,
                                                                         )
                                                                     }
@@ -893,8 +897,8 @@ fun PlaylistScreen(
                                                                 Modifier
                                                                     .height(48.dp)
                                                                     .widthIn(min = 110.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(Color.White)
+                                                                    .clip(if (chrome != null) RoundedCornerShape(14.dp) else CircleShape)
+                                                                    .background(chrome?.playerPlay ?: Color.White)
                                                                     .clickable {
                                                                         if (isThisPlaying) {
                                                                             sharedViewModel.onUIEvent(UIEvent.PlayPause)
@@ -909,13 +913,13 @@ fun PlaylistScreen(
                                                                     imageVector =
                                                                         if (isThisPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                                                     contentDescription = null,
-                                                                    tint = Color.Black,
+                                                                    tint = chrome?.playerOnPlay ?: Color.Black,
                                                                     modifier = Modifier.size(22.dp),
                                                                 )
                                                                 Spacer(modifier = Modifier.width(4.dp))
                                                                 Text(
-                                                                    text = if (isThisPlaying) "Pause" else "Play",
-                                                                    color = Color.Black,
+                                                                    text = if (isThisPlaying) (if (chrome != null) "pause" else "Pause") else (if (chrome != null) "play" else "Play"),
+                                                                    color = chrome?.playerOnPlay ?: Color.Black,
                                                                     style = typo().labelLarge,
                                                                 )
                                                             }

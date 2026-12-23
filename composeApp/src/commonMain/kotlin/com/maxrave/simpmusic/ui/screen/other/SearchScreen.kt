@@ -1,5 +1,8 @@
 package com.maxrave.simpmusic.ui.screen.other
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -185,6 +188,8 @@ fun SearchScreen(
     sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
 ) {
+    val chrome = LocalReverieChrome.current
+    val pageColor = MaterialTheme.colorScheme.background
     val uriHandler = LocalUriHandler.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -421,7 +426,7 @@ fun SearchScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Color.Transparent),
+                .then(if (chrome != null) Modifier.background(Brush.verticalGradient(listOf(chrome.searchHeader, pageColor, pageColor))) else Modifier.background(Color.Transparent)),
     ) {
         // Content scrolls under the bar (it is the haze source), so it needs top padding
         // equal to the bar's measured height to keep its first item clear of it.
@@ -673,11 +678,12 @@ fun SearchScreen(
                                             .fillMaxWidth()
                                             // Breathing room on both sides of this block: above it
                                             // sits the floating search bar, below it the tile grid.
-                                            .padding(top = 36.dp, bottom = 20.dp),
+                                            .padding(top = if (chrome != null) 18.dp else 36.dp, bottom = if (chrome != null) 12.dp else 20.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(
-                                        text = stringResource(Res.string.everything_you_need),
+                                        text = stringResource(Res.string.everything_you_need).let { if (chrome != null) it.lowercase() else it },
+                                        color = chrome?.sectionAccents?.get(2) ?: MaterialTheme.colorScheme.onBackground,
                                         style = typo().titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
@@ -708,7 +714,7 @@ fun SearchScreen(
                                             text = section.title,
                                             style = typo().titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground,
+                                            color = chrome?.sectionAccents?.get(index % 4) ?: MaterialTheme.colorScheme.onBackground,
                                             modifier = Modifier.padding(top = 8.dp),
                                         )
                                     }
@@ -1206,8 +1212,10 @@ fun SearchScreen(
                     .focusRequester(focusRequester)
                     .onFocusChanged {
                         isFocused = it.isFocused
-                    }.padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(8.dp),
+                    }.padding(horizontal = 16.dp)
+                    .then(if (chrome != null) Modifier.border(1.dp, chrome.edge, RoundedCornerShape(16.dp)) else Modifier),
+            shape = RoundedCornerShape(if (chrome != null) 16.dp else 8.dp),
+            colors = if (chrome != null) SearchBarDefaults.colors(containerColor = chrome.searchField) else SearchBarDefaults.colors(),
             // See the note on SongSelectionTopAppBar above — the Column owns the status-bar inset.
             windowInsets = WindowInsets(0),
             content = {},
@@ -1229,7 +1237,7 @@ fun SearchScreen(
                             Chip(
                                 isAnimated = uiState is SearchScreenUIState.Loading,
                                 isSelected = isSelected,
-                                text = stringResource(id.toStringRes()),
+                                text = stringResource(id.toStringRes()).let { if (chrome != null) it.lowercase() else it },
                                 backdrop = chipBackdrop,
                             ) {
                                 searchViewModel.setSearchType(id)

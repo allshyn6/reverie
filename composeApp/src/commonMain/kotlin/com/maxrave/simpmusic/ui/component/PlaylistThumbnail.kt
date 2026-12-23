@@ -1,6 +1,9 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -42,14 +45,15 @@ fun PlaylistThumbnail(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    val gradientColors = generateGradientFromTitle(title)
+    val reverie = LocalReverieChrome.current != null
+    val gradientColors = playlistTitleGradient(title, reverie)
     Box(
         modifier = modifier
             .background(
                 brush = Brush.linearGradient(
                     colors = gradientColors
                 )
-            )
+            ).then(if (reverie) Modifier.drawBehind { drawReverieSleeve(title) } else Modifier)
     ) {
 
         // Title in bottom right
@@ -58,6 +62,8 @@ fun PlaylistThumbnail(
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = if (reverie) 2 else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(16.dp)
@@ -85,7 +91,72 @@ internal fun generateGradientFromTitle(title: String): List<Color> {
  * [PlaylistThumbnail] / [painterPlaylistThumbnail] placeholder, so a screen can tint
  * its background to match a local playlist that has no real artwork.
  */
-fun playlistTitleGradient(title: String): List<Color> = generateGradientFromTitle(title)
+fun playlistTitleGradient(title: String, reverie: Boolean = false): List<Color> =
+    if (reverie) {
+        val palettes = listOf(
+            listOf(Color(0xFF030E6E), Color(0xFF31469F)),
+            listOf(Color(0xFF301C91), Color(0xFF5843B3)),
+            listOf(Color(0xFF4E236F), Color(0xFF853D83)),
+            listOf(Color(0xFF263282), Color(0xFF4E4FAA)),
+            listOf(Color(0xFF241D5D), Color(0xFF6A3A91)),
+        )
+        palettes[(title.hashCode() and Int.MAX_VALUE) % palettes.size]
+    } else generateGradientFromTitle(title)
+
+/** Original sleeve engravings, confined to the upper part of the generated artwork.
+ * Real artwork is never altered. The title stays on the dark lower plane.
+ */
+private fun DrawScope.drawReverieSleeve(title: String) {
+    val unit = minOf(size.width, size.height)
+    if (unit <= 0f) return
+    val variant = (title.hashCode() and Int.MAX_VALUE) % 4
+    val ink = listOf(Color(0xFFB4C7FF), Color(0xFFF69EDC), Color(0xFFE4DCFF), Color(0xFFC372ED))[variant]
+    val line = maxOf(1f, unit * 0.008f)
+    val x = size.width * 0.69f
+    val y = size.height * 0.29f
+    when (variant) {
+        0 -> {
+            // Grooved record, with a label and spindle.
+            for (i in 1..5) drawCircle(ink.copy(alpha = 0.42f), unit * (0.055f + i * 0.027f), Offset(x, y), style = Stroke(line))
+            drawCircle(Color(0xFFF69EDC), unit * 0.068f, Offset(x, y))
+            drawCircle(Color(0xFF241D5D), unit * 0.015f, Offset(x, y))
+        }
+        1 -> {
+            // Four linked star points, like an etched constellation.
+            val nodes = listOf(Offset(x - unit * 0.20f, y + unit * 0.10f), Offset(x - unit * 0.07f, y - unit * 0.12f), Offset(x + unit * 0.09f, y), Offset(x + unit * 0.18f, y - unit * 0.12f))
+            nodes.zipWithNext().forEach { (a, b) -> drawLine(ink.copy(alpha = 0.65f), a, b, line) }
+            nodes.forEach { a ->
+                drawLine(ink, a - Offset(unit * 0.025f, 0f), a + Offset(unit * 0.025f, 0f), line)
+                drawLine(ink, a - Offset(0f, unit * 0.025f), a + Offset(0f, unit * 0.025f), line)
+            }
+        }
+        2 -> {
+            // Signal meter with deliberately varied segment heights.
+            listOf(2, 4, 6, 3, 5, 2).forEachIndexed { column, bars ->
+                repeat(bars) { row ->
+                    drawRoundRect(
+                        color = if (row % 2 == 0) ink.copy(alpha = 0.75f) else Color(0xFF879FEA).copy(alpha = 0.8f),
+                        topLeft = Offset(x - unit * 0.22f + column * unit * 0.065f, y + unit * 0.12f - row * unit * 0.047f),
+                        size = Size(unit * 0.047f, unit * 0.031f),
+                        cornerRadius = CornerRadius(line, line),
+                    )
+                }
+            }
+        }
+        else -> {
+            // An offset jewel with a bright engraved edge.
+            for (i in 0..2) {
+                val r = unit * (0.08f + i * 0.048f)
+                val points = listOf(Offset(x, y - r), Offset(x + r, y), Offset(x, y + r), Offset(x - r, y), Offset(x, y - r))
+                points.zipWithNext().forEach { (a, b) -> drawLine(ink.copy(alpha = 0.65f), a, b, line) }
+            }
+            drawCircle(Color(0xFFF4B1FC), unit * 0.028f, Offset(x, y))
+        }
+    }
+    // Single small edge mark connects the engraving to the sleeve itself.
+    drawLine(ink.copy(alpha = 0.5f), Offset(unit * 0.10f, unit * 0.10f), Offset(unit * 0.31f, unit * 0.10f), line)
+}
+
 
 // HSV to RGB conversion
 private fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
@@ -115,13 +186,14 @@ private class PlaylistThumbnailPainter(
     private val size: Size,
     private val title: String,
     private val textLayoutResult: TextLayoutResult,
-    private val iconPainter: Painter
+    private val iconPainter: Painter,
+    private val reverie: Boolean,
 ): Painter() {
     override val intrinsicSize: Size
         get() = size
 
     override fun DrawScope.onDraw() {
-        val colors = generateGradientFromTitle(title)
+        val colors = playlistTitleGradient(title, reverie)
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = colors
@@ -129,6 +201,7 @@ private class PlaylistThumbnailPainter(
             size = size,
             cornerRadius = CornerRadius(16f, 16f),
         )
+        if (reverie) drawReverieSleeve(title)
         drawText(textLayoutResult, topLeft = calculateTopLeft(
             alignment = Alignment.BottomStart,
             textSize = IntSize(
@@ -140,6 +213,7 @@ private class PlaylistThumbnailPainter(
                 size.height.toInt(),
             ),
         ))
+        if (reverie) return
         Logger.d("PlaylistThumbnailPainter", "Drawing icon $title")
         Logger.d("PlaylistThumbnailPainter", "Colors: ${colors.map { it.toArgb() }}")
         val centerX = size.width * 0.9f
@@ -192,6 +266,7 @@ fun painterPlaylistThumbnail(
     style: TextStyle,
     sizeDp: Pair<Dp, Dp>,
 ): Painter {
+    val reverie = LocalReverieChrome.current != null
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val textLayoutResult =
@@ -221,6 +296,7 @@ fun painterPlaylistThumbnail(
         ),
         title = title,
         textLayoutResult = textLayoutResult,
-        iconPainter = painterRes
+        iconPainter = painterRes,
+        reverie = reverie,
     )
 }

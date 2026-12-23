@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.library
 
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import com.maxrave.ktorext.getEngine
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -99,6 +100,7 @@ fun MixForYouScreen(
     // network-loader machinery HomeScreen runs on its main thumbnail, including the light-theme
     // pastel lift and the desktop-panel tail (the desktop shell paints its rounded panel, not
     // colorScheme.background, so a tail aimed at background would draw a seam where the glow ends).
+    val chrome = LocalReverieChrome.current
     val backgroundColor = MaterialTheme.colorScheme.background
     val isLightTheme = backgroundColor.luminance() > 0.5f
     val pageBackground =
@@ -153,7 +155,7 @@ fun MixForYouScreen(
                         }
                 }.fillMaxWidth()
                 .height(AmbientGlowHeight)
-                .angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
+                .angledGradientBackground(if (chrome != null) listOf(lerp(chrome.libraryHeader, chrome.homeBloom, 0.24f), chrome.libraryHeader, pageBackground) else listOf(animatedColor, pageBackground), 25f),
         ) {
             Box(
                 Modifier
@@ -198,9 +200,9 @@ fun MixForYouScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(Res.string.mix_for_you),
-                        style = typo().titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        text = stringResource(Res.string.mix_for_you).let { if (chrome != null) it.lowercase() else it },
+                        style = if (chrome != null) typo().headlineLarge else typo().titleMedium,
+                        color = chrome?.sectionAccents?.get(1) ?: MaterialTheme.colorScheme.onBackground,
                     )
                 },
                 colors =

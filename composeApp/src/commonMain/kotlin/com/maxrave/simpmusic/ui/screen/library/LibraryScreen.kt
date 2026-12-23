@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.screen.library
 
+import androidx.compose.ui.graphics.Brush
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandHorizontally
@@ -245,9 +247,14 @@ fun LibraryScreen(
 
     // The floating chip row refracts the page scrolling under it, so the page is the glass source and
     // the row its sibling (nesting the row inside the source is the RuntimeShader feedback loop).
-    val chipBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val chrome = LocalReverieChrome.current
+    val pageColor = MaterialTheme.colorScheme.background
+    val chipBackdrop = rememberBackdrop(pageColor)
+    val libraryAtmosphere = if (chrome != null) Modifier.background(
+        Brush.verticalGradient(listOf(chrome.libraryHeader, pageColor, pageColor)),
+    ) else Modifier
     Crossfade(
-        modifier = Modifier.then(if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(chipBackdrop) else Modifier).hazeSource(hazeState),
+        modifier = Modifier.then(libraryAtmosphere).then(if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(chipBackdrop) else Modifier).hazeSource(hazeState),
         targetState = currentFilter,
     ) { filter ->
         when (filter) {
@@ -465,9 +472,9 @@ fun LibraryScreen(
         TopAppBar(
             title = {
                 Text(
-                    text = stringResource(Res.string.library),
-                    style = typo().titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    text = stringResource(Res.string.library).let { if (chrome != null) it.lowercase() else it },
+                    style = if (chrome != null) typo().headlineLarge else typo().titleMedium,
+                    color = chrome?.sectionAccents?.firstOrNull() ?: MaterialTheme.colorScheme.onBackground,
                 )
             },
             colors =
@@ -563,7 +570,7 @@ fun LibraryScreen(
                             LibraryChipType.FAVORITE_PODCAST -> stringResource(Res.string.favorite_podcasts)
                             LibraryChipType.CHART -> stringResource(Res.string.simpmusic_charts)
                             LibraryChipType.WRAPPED -> stringResource(Res.string.wrapped)
-                        },
+                        }.let { if (chrome != null) it.lowercase() else it },
                     backdrop = chipBackdrop,
                 ) {
                     viewModel.setCurrentScreen(type)

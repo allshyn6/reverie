@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ui.theme.LocalReverieChrome
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,8 @@ fun LibraryTilingBox(
     showReplayMix: Boolean = false,
 ) {
     val container = libraryCardColor()
+    val chrome = LocalReverieChrome.current
+    val tones = chrome?.librarySurfaces
     val open = { type: LibraryDynamicPlaylistType ->
         navController.navigate(LibraryDynamicPlaylistDestination(type = type.toStringParams()))
     }
@@ -86,7 +89,7 @@ fun LibraryTilingBox(
             preview = overview?.followed,
             countText = overview?.followed?.count?.let { pluralStringResource(Res.plurals.library_artist_count, it, it) },
             round = true,
-            container = container,
+            container = tones?.get(2) ?: container,
             modifier = modifier,
         ) { open(LibraryDynamicPlaylistType.Followed) }
     }
@@ -96,7 +99,7 @@ fun LibraryTilingBox(
             preview = overview?.mostPlayed,
             countText = overview?.mostPlayed?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
             round = false,
-            container = container,
+            container = tones?.get(3) ?: container,
             modifier = modifier,
         ) { open(LibraryDynamicPlaylistType.MostPlayed) }
     }
@@ -106,7 +109,7 @@ fun LibraryTilingBox(
             preview = overview?.downloaded,
             countText = overview?.downloaded?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
             round = false,
-            container = container,
+            container = tones?.get(4) ?: container,
             modifier = modifier,
         ) { open(LibraryDynamicPlaylistType.Downloaded) }
     }
@@ -126,14 +129,14 @@ fun LibraryTilingBox(
                     }
                 },
             preview = favorite,
-            container = container,
+            container = tones?.get(0) ?: container,
         ) { open(LibraryDynamicPlaylistType.Favorite) }
         if (showReplayMix) {
             WideCard(
                 title = Res.string.replay_mix,
                 subtitle = replayMix?.let { stringResource(Res.string.replay_mix_subtitle) },
                 preview = replayMix,
-                container = container,
+                container = tones?.get(1) ?: container,
             ) { open(LibraryDynamicPlaylistType.ReplayMix) }
         }
         if (getPlatform() == Platform.Android) {
@@ -148,7 +151,7 @@ fun LibraryTilingBox(
                     preview = cached,
                     countText = cached?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
                     round = false,
-                    container = container,
+                    container = tones?.get(3) ?: container,
                     modifier = Modifier.weight(1f),
                 ) { open(LibraryDynamicPlaylistType.Cached) }
             }
@@ -170,10 +173,13 @@ private fun WideCard(
     container: Color,
     onClick: () -> Unit,
 ) {
+    val chrome = LocalReverieChrome.current
+    val shape = if (chrome != null) RoundedCornerShape(14.dp) else CardShape
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(132.dp),
-        shape = CardShape,
+        shape = shape,
+        border = chrome?.let { androidx.compose.foundation.BorderStroke(1.dp, it.edge) },
         colors = CardDefaults.cardColors(containerColor = container),
     ) {
         Row(
@@ -182,7 +188,7 @@ private fun WideCard(
         ) {
             Column(Modifier.weight(1f).padding(end = 14.dp)) {
                 Text(
-                    text = stringResource(title),
+                    text = stringResource(title).let { if (chrome != null) it.lowercase() else it },
                     style = typo().titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -221,10 +227,13 @@ private fun CollectionCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val chrome = LocalReverieChrome.current
+    val shape = if (chrome != null) RoundedCornerShape(14.dp) else CardShape
     Card(
         onClick = onClick,
         modifier = modifier.height(118.dp),
-        shape = CardShape,
+        shape = shape,
+        border = chrome?.let { androidx.compose.foundation.BorderStroke(1.dp, it.edge) },
         colors = CardDefaults.cardColors(containerColor = container),
     ) {
         Box(Modifier.fillMaxWidth().height(118.dp)) {
@@ -244,7 +253,7 @@ private fun CollectionCard(
             )
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Text(
-                    text = stringResource(title),
+                    text = stringResource(title).let { if (chrome != null) it.lowercase() else it },
                     style = typo().labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,

@@ -23,6 +23,10 @@ data class ReverieChrome(
     val playerTrack: Color,
     val glassSelected: Color,
     val glassText: Color,
+    val librarySurfaces: List<Color>,
+    val libraryHeader: Color,
+    val searchHeader: Color,
+    val searchField: Color,
 )
 
 internal val LocalReverieChrome = staticCompositionLocalOf<ReverieChrome?> { null }
@@ -44,6 +48,10 @@ internal val DarkReverieChrome = ReverieChrome(
     playerTrack = Color(0xFF4A4BAB),
     glassSelected = Color(0xFFE4DCFF),
     glassText = Color(0xFFF1F3FF),
+    librarySurfaces = listOf(Color(0xFF5843A0), Color(0xFF31469F), Color(0xFF46337E), Color(0xFF343F89), Color(0xFF643B83)),
+    libraryHeader = Color(0xFF3949B2),
+    searchHeader = Color(0xFF5843A0),
+    searchField = Color(0xFF35317F),
 )
 
 internal val LightReverieChrome = ReverieChrome(
@@ -63,4 +71,8 @@ internal val LightReverieChrome = ReverieChrome(
     playerTrack = Color(0xFFCFDAFF),
     glassSelected = Color(0xFF301CD1),
     glassText = Color(0xFF241D5D),
+    librarySurfaces = listOf(Color(0xFFF5D9F1), Color(0xFFCFDAFF), Color(0xFFE4DCFF), Color(0xFFDCE5FF), Color(0xFFF0D4F9)),
+    libraryHeader = Color(0xFFCFDAFF),
+    searchHeader = Color(0xFFE4DCFF),
+    searchField = Color(0xFFF9F3FF),
 )
