@@ -1,63 +1,97 @@
 name: Build iOS IPA (unsigned)
 
-# Runs on every push to dev, as the desktop packages do; the build-ios-release job in android-release.yml builds main.
-# Full build only, there is no FOSS IPA.
-#
-# Runs on GitHub's free xcode-27 image (macOS 27, 3-core M1, 7 GB RAM), the Xcode 27 the app is built with. The Release framework is linked with
-# Kotlin/Native's release binary cache (one prebuilt cache per library), which keeps the link at about
-# 2.4 GB of heap and 4.3 GB of RAM with clang (measured 2026-12-08); whole-program LTO without it needs
-# more than 8 GB and does not fit this runner.
-#
-# The IPA is unsigned: users sign it themselves (AltStore, Sideloadly...).
-
+# Manual-only workshop workflow on this isolated branch. Never dispatch from a push or PR.
+# xcode-27 is the standard free Apple Silicon pool for public repositories.
+# The existing Release cache/heap settings are intentionally kept for its 7 GB RAM.
+# No Apple account, signing identities, or provisioning profiles are needed.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - 'dev'
-    paths-ignore:
-      - 'README.md'
-      - 'fastlane/**'
-      - 'assets/**'
-      - '.github/**/*.md'
-      - '.github/FUNDING.yml'
-      - '.github/ISSUE_TEMPLATE/**'
-  pull_request:
-    branches: [ dev ]
-    paths-ignore:
-      - 'README.md'
-      - 'fastlane/**'
-      - 'assets/**'
-      - '.github/**/*.md'
-      - '.github/FUNDING.yml'
-      - '.github/ISSUE_TEMPLATE/**'
+    inputs:
+      mode:
+        description: "probe = check remote Mac only; build = compile and package reverie"
+        type: choice
+        options:
+          - probe
+          - build
+        default: probe
+        required: true
+
+run-name: Reverie iOS / ${{ inputs.mode || 'probe' }} / ${{ github.ref_name }}
 
 permissions:
   contents: read
+
+concurrency:
+  group: reverie-ios-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-ipa:
     name: Build unsigned IPA
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: ${{ inputs.mode == 'build' && 120 || 10 }}
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Check remote Mac and required Xcode
+        id: preflight
+        run: |
+          set -euo pipefail
+          echo "Remote Mac assigned successfully."
+          echo "Machine: $(uname -m)"
+          sw_vers
+          df -h /
+          echo "Installed Xcode applications:"
+          find /Applications -maxdepth 1 -name 'Xcode*.app' -print
+          test "$(uname -m)" = arm64 || { echo "::error::An Apple Silicon Mac is required."; exit 1; }
+          test -d /Applications/Xcode_27.2.app || { echo "::error::Required Xcode 27.2 is missing. Do not switch to an older SDK."; exit 1; }
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          [[ "$(xcodebuild -version | head -n 1)" == "Xcode 27.2" ]] || { echo "::error::Wrong Xcode version selected."; exit 1; }
+          xcrun --sdk iphoneos --show-sdk-version
+          build_id="${GITHUB_SHA:0:12}-r${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+          echo "REVERIE_BUILD_ID=$build_id" >> "$GITHUB_ENV"
+          echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
+          {
+            echo "### remote mac connection"
+            echo "- connected: yes"
+            echo "- xcode: $(xcodebuild -version | head -n 1)"
+            echo "- source: $GITHUB_SHA"
+            echo "- build identifier: $build_id"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v6
+        if: ${{ inputs.mode == 'build' }}
+        id: checkout
         with:
           submodules: 'recursive'
+          persist-credentials: false
 
       - name: Set up JDK 21
+        if: ${{ inputs.mode == 'build' }}
+        id: java
         uses: actions/setup-java@v4
         with:
           java-version: 21
           distribution: "microsoft"
           cache: 'gradle'
 
-      - name: Select Xcode
+      - name: Verify source and dependencies
+        if: ${{ inputs.mode == 'build' }}
+        id: source
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          xcodebuild -version
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "::error::Wrong source checked out."; exit 1; }
+          git submodule status --recursive
+          if git submodule status --recursive | grep -qE '^[+U-]'; then
+            echo "::error::A dependency is missing or does not match the pinned commit."; exit 1
+          fi
+          java -version
+          test -x ./gradlew
 
       - name: Read versions
+        if: ${{ inputs.mode == 'build' }}
         id: versions
         run: |
           echo "kotlin=$(python3 -c 'import tomllib; print(tomllib.load(open("gradle/libs.versions.toml", "rb"))["versions"]["kotlin"])')" >> "$GITHUB_OUTPUT"
@@ -68,6 +102,8 @@ jobs:
       # downloads the toolchain and rebuilds every library's cache. The key follows the dependencies, so
       # a dependency bump saves a fresh copy, restored from the closest older one.
       - name: Cache Kotlin/Native
+        if: ${{ inputs.mode == 'build' }}
+        id: cache
         uses: actions/cache@v4
         with:
           path: ~/.konan
@@ -76,17 +112,23 @@ jobs:
             konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.kotlin }}-${{ steps.versions.outputs.xcode }}-
 
       - name: Update build product flavor
+        if: ${{ inputs.mode == 'build' }}
+        id: flavor
         run: |
           echo "" >> ./gradle.properties
           echo "isFullBuild=true" >> ./gradle.properties
 
       - name: Update Sentry Secrets
+        if: ${{ inputs.mode == 'build' }}
+        id: sentry
         env:
           SENTRY_DSN_IOS: ${{ secrets.SENTRY_DSN_IOS }}
         run: |
           echo "SENTRY_DSN_IOS=$SENTRY_DSN_IOS" > ./local.properties
 
       - name: Update Last.fm secrets
+        if: ${{ inputs.mode == 'build' }}
+        id: lastfm
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
@@ -99,6 +141,8 @@ jobs:
       # Built here rather than by Xcode's build phase (SKIP_KOTLIN_BUILD below), so the heap and the
       # release cache can be set for this runner.
       - name: Build Kotlin framework (Release)
+        if: ${{ inputs.mode == 'build' }}
+        id: kotlin
         run: >-
           python3 scripts/build-ios-framework.py :iosFramework:linkReleaseFrameworkIosArm64
           -Pkotlin.native.binary.enableReleaseBinaryCache=true
@@ -106,6 +150,8 @@ jobs:
           --max-workers=2
 
       - name: Archive app (unsigned)
+        if: ${{ inputs.mode == 'build' }}
+        id: archive
         run: |
           xcodebuild archive \
             -project iosApp/SimpMusic.xcodeproj \
@@ -120,18 +166,24 @@ jobs:
             SKIP_KOTLIN_BUILD=YES
 
       - name: Package IPA
+        if: ${{ inputs.mode == 'build' }}
         id: ipa
         run: |
           set -euo pipefail
           app=$(find build/ios/SimpMusic.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -type d | head -n 1)
           test -n "$app" || { echo "No .app in the archive" >&2; exit 1; }
-          name="SimpMusic-${{ steps.versions.outputs.app }}-${GITHUB_SHA::7}-unsigned.ipa"
+          name="reverie-${{ steps.versions.outputs.app }}-${REVERIE_BUILD_ID}-unsigned.ipa"
           rm -rf build/ios/Payload && mkdir -p build/ios/Payload dist
           cp -R "$app" build/ios/Payload/
           # Ad-hoc sign with an empty entitlements blob: still no team or certificate, but Feather's
           # "Merge Entitlements" only expands the profile's TEAM.* to TEAM.<bundle id> when the binary
           # already carries entitlements; without them, installing over an Xcode build is rejected.
           signed="build/ios/Payload/$(basename "$app")"
+          /usr/libexec/PlistBuddy -c "Add :ReverieBuildID string $REVERIE_BUILD_ID" "$signed/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ReverieBuildID' "$signed/Info.plist")" = "$REVERIE_BUILD_ID"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$signed/Info.plist")" = "com.maxrave.simpmusic"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$signed/Info.plist")
+          lipo -verify_arch arm64 "$signed/$executable"
           printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
             '<plist version="1.0"><dict/></plist>' > build/ios/empty.entitlements
@@ -143,11 +195,98 @@ jobs:
           codesign --verify --deep --strict "$signed"
           (cd build/ios && zip -qry "../../dist/$name" Payload)
           unzip -tq "dist/$name"
+          shasum -a 256 "dist/$name" > dist/sha256.txt
+          printf 'build_id=%s\nsource=%s\ncore=%s\nrun=%s\n' "$REVERIE_BUILD_ID" "$GITHUB_SHA" "$(git -C core rev-parse HEAD)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > dist/build-info.txt
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: Upload IPA
+        if: ${{ inputs.mode == 'build' }}
+        id: upload
         uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
-          path: dist/${{ steps.ipa.outputs.name }}
+          path: |
+            dist/${{ steps.ipa.outputs.name }}
+            dist/sha256.txt
+            dist/build-info.txt
+          retention-days: 3
           if-no-files-found: error
+
+      - name: Explain build result
+        if: ${{ always() }}
+        env:
+          MODE: ${{ inputs.mode || 'probe' }}
+          PREFLIGHT: ${{ steps.preflight.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          JAVA: ${{ steps.java.outcome }}
+          SOURCE: ${{ steps.source.outcome }}
+          VERSIONS: ${{ steps.versions.outcome }}
+          CACHE: ${{ steps.cache.outcome }}
+          FLAVOR: ${{ steps.flavor.outcome }}
+          SENTRY: ${{ steps.sentry.outcome }}
+          LASTFM: ${{ steps.lastfm.outcome }}
+          KOTLIN: ${{ steps.kotlin.outcome }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          IPA: ${{ steps.ipa.outcome }}
+          UPLOAD: ${{ steps.upload.outcome }}
+        run: |
+          {
+            echo "### reverie workshop result"
+            echo "- mode: $MODE"
+            echo "- remote mac / xcode: $PREFLIGHT"
+            echo "- download code: $CHECKOUT"
+            echo "- install java: $JAVA"
+            echo "- check source: $SOURCE"
+            echo "- read versions: $VERSIONS"
+            echo "- reuse build files: $CACHE"
+            echo "- prepare full build: $FLAVOR"
+            echo "- optional crash reporting configuration: $SENTRY"
+            echo "- optional last.fm / discord configuration: $LASTFM"
+            echo "- compile shared code: $KOTLIN"
+            echo "- build iphone app: $ARCHIVE"
+            echo "- package and verify unsigned ipa: $IPA"
+            echo "- make download available: $UPLOAD"
+            if [[ "$MODE" == probe && "$PREFLIGHT" == success ]]; then
+              echo "Connection check passed. No app was built. Run again in build mode only when approved."
+            elif [[ "$UPLOAD" == success ]]; then
+              echo "Unsigned IPA available under Artifacts. Read build-info.txt and compare the build identifier in Settings > About us."
+            else
+              echo "Open the first failed step above for its original error. Later skipped steps are normally consequences, not separate failures."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  report:
+    name: Explain remote Mac availability
+    needs: build-ipa
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAC_RESULT: ${{ needs.build-ipa.result }}
+    steps:
+      - name: Check whether a Mac was allocated
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "### remote Mac availability" >> "$GITHUB_STEP_SUMMARY"
+          echo "- job result: $MAC_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if ! gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" > "$RUNNER_TEMP/jobs.json"; then
+            echo "Could not read job metadata. Inspect the Mac job on the Actions page." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 - "$RUNNER_TEMP/jobs.json" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          jobs = json.load(open(sys.argv[1]))["jobs"]
+          job = next((j for j in jobs if j["name"] == "Build unsigned IPA"), None)
+          if job is None:
+              print("Mac job not found; inspect the Actions page.")
+          elif not job.get("runner_id") and not job.get("steps"):
+              print("No Mac was assigned and no build commands ran. This is a scheduling failure or cancellation, not a compiler error. Retry the probe later; do not purchase a larger runner.")
+          elif job.get("runner_id"):
+              print("A Mac was assigned. Review the failed step, if any, in the Mac job's summary and logs.")
+          else:
+              print("Allocation status unclear; inspect the Mac job details.")
+          PY

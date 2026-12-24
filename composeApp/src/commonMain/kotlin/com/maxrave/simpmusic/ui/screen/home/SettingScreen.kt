@@ -114,6 +114,7 @@ import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.repository.ImportProgress
 import com.maxrave.domain.utils.LocalResource
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.BuildKonfig
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.AppIconStyle
 import com.maxrave.simpmusic.expect.currentAppIcon
@@ -3187,6 +3188,13 @@ fun SettingScreen(
                             navController.navigate(CreditDestination)
                         },
                     )
+                    if (getPlatform() == Platform.iOS) {
+                        SettingItem(
+                            title = "reverie build",
+                            subtitle = BuildKonfig.reverieBuildId,
+                            smallSubtitle = true,
+                        )
+                    }
                     SettingItem(
                         title = stringResource(Res.string.auto_check_for_update),
                         subtitle = stringResource(Res.string.auto_check_for_update_description),

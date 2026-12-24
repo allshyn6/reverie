@@ -860,6 +860,10 @@ buildkonfig {
                 .toInt()
         buildConfigField(STRING, "versionName", versionName)
         buildConfigField(INT, "versionCode", "$versionCode")
+        // Separate from the upstream app version, so update checks keep their existing semantics.
+        val reverieBuildId = providers.environmentVariable("REVERIE_BUILD_ID").orElse("local-untracked").get()
+        require(reverieBuildId.matches(Regex("[A-Za-z0-9._-]{1,80}"))) { "Invalid reverie build identifier" }
+        buildConfigField(STRING, "reverieBuildId", reverieBuildId)
 
         if (isFullBuild) {
             try {
