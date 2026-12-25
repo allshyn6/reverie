@@ -58,9 +58,10 @@ jobs:
     retention:
       caches: "1d"
     steps:
-      - preflight
+      # Checkout must precede preflight: preflight creates local report folders.
       - checkout:
           method: full
+      - preflight
       - run:
           name: Verify checkout and prepare Java 21
           command: |
