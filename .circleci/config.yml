@@ -1,0 +1,127 @@
+version: 2.1
+
+# Closed by default: a push, PR, schedule, or unparameterized manual run
+# cannot allocate a machine. Use the GitHub App integration, not OAuth.
+parameters:
+  mode:
+    type: enum
+    enum: ["off", "probe", "build"]
+    default: "off"
+  reuse_cache:
+    type: boolean
+    default: false
+
+executors:
+  workshop_mac:
+    macos:
+      xcode: "27.2.0"
+    resource_class: m4pro.medium
+    shell: /bin/bash -eo pipefail
+    environment:
+      DEVELOPER_DIR: /Applications/Xcode-27.2.app/Contents/Developer
+      WORKSHOP_BRANCH: reverie-circleci-workshop
+      EXPECTED_SOURCE: << pipeline.git.revision >>
+
+commands:
+  preflight:
+    steps:
+      - run:
+          name: Verify free-plan Mac and exact Xcode (no compilation)
+          command: |
+            mkdir -p workshop-report dist
+            (
+              set -euo pipefail
+              echo "Remote Mac assigned."
+              echo "Architecture: $(uname -m)"
+              sw_vers
+              sysctl -n hw.memsize
+              df -h /
+              test "$(uname -m)" = arm64 || { echo "ERROR: Apple Silicon is required."; exit 1; }
+              test -d "$DEVELOPER_DIR" || { echo "ERROR: required Xcode 27.2 app not found."; exit 1; }
+              xcodebuild -version
+              test "$(xcodebuild -version | head -n 1)" = "Xcode 27.2" || { echo "ERROR: wrong Xcode version."; exit 1; }
+              xcrun --sdk iphoneos --show-sdk-version
+              echo "Source: $EXPECTED_SOURCE"
+              echo "Mac connection and Xcode checks passed. No app compiled during this check."
+            ) 2>&1 | tee workshop-report/preflight.txt
+
+jobs:
+  probe:
+    executor: workshop_mac
+    steps:
+      - preflight
+      - store_artifacts:
+          path: workshop-report
+          destination: diagnostics
+  build:
+    executor: workshop_mac
+    retention:
+      caches: "1d"
+    steps:
+      - preflight
+      - checkout:
+          method: full
+      - run:
+          name: Verify checkout and prepare Java 21
+          command: |
+            bash .circleci/workshop.sh prepare
+      - when:
+          condition: << pipeline.parameters.reuse_cache >>
+          steps:
+            - restore_cache:
+                keys:
+                  - reverie-ios-m4-xcode27.2-v1-{{ checksum ".circleci/cache-key.txt" }}
+      - run:
+          name: Compile Kotlin framework
+          no_output_timeout: 20m
+          command: bash .circleci/workshop.sh kotlin
+      - when:
+          condition: << pipeline.parameters.reuse_cache >>
+          steps:
+            - save_cache:
+                key: reverie-ios-m4-xcode27.2-v1-{{ checksum ".circleci/cache-key.txt" }}
+                paths:
+                  - ~/.konan
+                  - ~/.gradle/wrapper/dists
+                  - ~/.gradle/caches/modules-2
+      - run:
+          name: Archive iPhone app without Apple signing credentials
+          no_output_timeout: 20m
+          command: bash .circleci/workshop.sh archive
+      - run:
+          name: Package and verify IPA
+          command: bash .circleci/workshop.sh package
+      - run:
+          name: Write readable result report
+          when: always
+          command: |
+            if [ -f .circleci/workshop.sh ]; then
+              bash .circleci/workshop.sh report
+            else
+              mkdir -p workshop-report
+              printf '%s\n' "Checkout or Mac check failed. Open the first failed step." > workshop-report/result.txt
+            fi
+      - store_artifacts:
+          path: workshop-report
+          destination: diagnostics
+      - store_artifacts:
+          path: dist
+          destination: ios-ipa
+
+workflows:
+  remote-mac-check:
+    when:
+      and:
+        - equal: ["probe", << pipeline.parameters.mode >>]
+        - equal: ["api", << pipeline.event.name >>]
+        - equal: ["reverie-circleci-workshop", << pipeline.git.branch >>]
+    jobs:
+      - probe
+  unsigned-iphone-app:
+    when:
+      and:
+        - equal: ["build", << pipeline.parameters.mode >>]
+        - equal: ["api", << pipeline.event.name >>]
+        - equal: ["reverie-circleci-workshop", << pipeline.git.branch >>]
+    jobs:
+      - build
